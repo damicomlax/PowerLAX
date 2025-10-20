@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lacrosse Playbook</title>
+    <!-- iOS Web App Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="LX Playbook">
+    <link rel="apple-touch-icon" href="https://placehold.co/180x180/4CAF50/FFFFFF/png?text=LX">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior: none;
+        }
+        #floating-menu .tool-btn.active, #floating-menu .style-btn.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .draggable-item {
+            cursor: grab;
+            user-select: none;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+        .color-btn.active {
+             box-shadow: 0 0 0 2px white, 0 0 0 4px #4f46e5;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col lg:flex-row h-screen overflow-hidden">
+
+    <!-- Controls Panel --><div class="w-full lg:w-80 bg-white p-4 shadow-lg overflow-y-auto">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Lacrosse Playbook</h1>
+
+        <!-- Field Selection --><div class="mb-6">
+            <label for="field-type" class="block text-sm font-medium text-gray-700 mb-2">Field Type</label>
+            <select id="field-type" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5">
+                <option value="men" selected>Men's Lacrosse</option>
+                <option value="women">Women's Lacrosse</option>
+            </select>
+        </div>
+        
+        <!-- Actions --><div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-700 mb-3">Actions</h2>
+            <div class="flex flex-col space-y-2">
+                <button id="undo" class="w-full bg-yellow-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-yellow-600 transition-colors">Undo</button>
+                <button id="clear-canvas" class="w-full bg-red-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-600 transition-colors">Clear All</button>
+            </div>
+        </div>
+
+        <!-- Play Management --><div>
+            <h2 class="text-lg font-semibold text-gray-700 mb-3">My Plays</h2>
+            <div class="flex mb-2">
+                <input type="text" id="play-name" placeholder="Enter Play Name" class="flex-grow bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-l-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5">
+                <button id="save-play" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-r-lg hover:bg-indigo-700 transition-colors">Save</button>
+            </div>
+            <div id="play-list" class="bg-gray-50 rounded-lg p-2 h-48 overflow-y-auto border"></div>
+        </div>
+    </div>
+
+    <!-- Canvas Area --><div class="flex-grow flex items-center justify-center bg-gray-200 p-4 relative">
+        
+        <!-- Floating Menu --><div id="floating-menu" class="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 p-1.5 bg-white/90 backdrop-blur-sm rounded-full shadow-lg">
+            <!-- Tools -->
+            <button id="tool-select" title="Select/Move" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 3.8l16.4 16.4M20.2 3.8L3.8 20.2"/></svg>
+            </button>
+            <button id="tool-pencil" title="Draw" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200 active">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L15.232 5.232z" /></svg>
+            </button>
+            <button id="tool-arrow" title="Arrow" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button id="tool-text" title="Text" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            </button>
+            <button id="tool-erase" title="Erase" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21H7Z"/><path d="M22 21H7"/><path d="m5 12 5 5"/></svg>
+            </button>
+            <button id="tool-ball" title="Set Ball" class="tool-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 24 24" fill="orange"><circle cx="12" cy="12" r="10"/></svg>
+            </button>
+
+            <div class="w-px h-5 bg-gray-300 mx-1"></div>
+
+            <!-- Line Styles -->
+            <button id="style-solid" title="Solid Line" class="style-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200 active">
+                <svg class="h-5 w-5 pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none"><line x1="0" y1="5" x2="100" y2="5" stroke="currentColor" stroke-width="10"/></svg>
+            </button>
+            <button id="style-dashed" title="Dashed Line" class="style-btn p-2 rounded-full flex items-center justify-center transition-all duration-200 hover:bg-gray-200">
+                 <svg class="h-5 w-5 pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none"><line x1="0" y1="5" x2="100" y2="5" stroke="currentColor" stroke-width="10" stroke-dasharray="15 8"/></svg>
+            </button>
+
+            <div class="w-px h-5 bg-gray-300 mx-1"></div>
+
+            <!-- Draggables -->
+            <div id="drag-offense" title="Drag Offense" draggable="true" class="draggable-item w-7 h-7 rounded-full flex items-center justify-center bg-blue-500 text-white font-bold text-xs">O</div>
+            <div id="drag-defense" title="Drag Defense" draggable="true" class="draggable-item w-7 h-7 rounded-full flex items-center justify-center bg-red-500 text-white font-bold text-xs">X</div>
+
+            <div class="w-px h-5 bg-gray-300 mx-1"></div>
+
+            <!-- Color Palette -->
+            <div id="color-palette" class="flex items-center gap-1.5">
+                <button class="color-btn w-5 h-5 rounded-full bg-black active" data-color="black"></button>
+                <button class="color-btn w-5 h-5 rounded-full bg-red-500" data-color="#ef4444"></button>
+                <button class="color-btn w-5 h-5 rounded-full bg-blue-500" data-color="#3b82f6"></button>
+                <button class="color-btn w-5 h-5 rounded-full bg-yellow-400" data-color="#facc15"></button>
+                <button class="color-btn w-5 h-5 rounded-full bg-white border" data-color="white"></button>
+            </div>
+        </div>
+
+        <div id="canvas-container" class="relative w-full h-full max-w-7xl mx-auto shadow-2xl bg-white" style="aspect-ratio: 110/60;">
+            <canvas id="playbook-canvas" class="absolute top-0 left-0"></canvas>
+            <canvas id="drawing-canvas" class="absolute top-0 left-0"></canvas>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const fieldTypeSelect = document.getElementById('field-type');
+            const canvasContainer = document.getElementById('canvas-container');
+            const fieldCanvas = document.getElementById('playbook-canvas');
+            const drawingCanvas = document.getElementById('drawing-canvas');
+            const fieldCtx = fieldCanvas.getContext('2d');
+            const drawCtx = drawingCanvas.getContext('2d');
+            
+            const floatingMenu = document.getElementById('floating-menu');
+            const toolBtns = floatingMenu.querySelectorAll('.tool-btn');
+            const styleBtns = floatingMenu.querySelectorAll('.style-btn');
+            const colorBtns = floatingMenu.querySelectorAll('.color-btn');
+            const draggables = floatingMenu.querySelectorAll('.draggable-item');
+
+            const clearBtn = document.getElementById('clear-canvas');
+            const undoBtn = document.getElementById('undo');
+            const savePlayBtn = document.getElementById('save-play');
+            const playNameInput = document.getElementById('play-name');
+            const playListDiv = document.getElementById('play-list');
+
+            // State
+            let currentTool = 'pencil';
+            let lineStyle = 'solid';
+            let currentColor = 'black';
+            let isDrawing = false;
+            let isDraggingObject = false;
+            let startX, startY;
+            let selectedObject = null;
+            let dragOffsetX, dragOffsetY;
+
+            let history = [];
+            let boardObjects = [];
+            let drawingData = [];
+            let savedPlays = JSON.parse(localStorage.getItem('lacrossePlaysV2')) || [];
+
+            // Canvas Setup
+            function resizeCanvas() {
+                const containerRect = canvasContainer.getBoundingClientRect();
+                const ratio = fieldTypeSelect.value === 'men' ? 110/60 : 120/60;
+                canvasContainer.style.aspectRatio = `${ratio}`;
+                
+                fieldCanvas.width = drawingCanvas.width = containerRect.width;
+                fieldCanvas.height = drawingCanvas.height = containerRect.height;
+                
+                drawField();
+                redrawAll();
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // Field Drawing
+            const fieldDimensions = {
+                men: { width: 110, height: 60, goalLineDistance: 15, creaseRadius: 3, restrainingLineDistance: 20, wingLineY: 10, wingLineLength: 10, goalWidth: 2 },
+                women: { width: 120, height: 60, goalLineDistance: 15, creaseRadius: 3, restrainingLineDistance: 40, arcRadius: 8.75, fanRadius: 13.12, goalWidth: 2 }
+            };
+
+            function drawField() {
+                const type = fieldTypeSelect.value;
+                const dims = fieldDimensions[type];
+                const scaleX = fieldCanvas.width / dims.width;
+                const scaleY = fieldCanvas.height / dims.height;
+
+                fieldCtx.clearRect(0, 0, fieldCanvas.width, fieldCanvas.height);
+                fieldCtx.fillStyle = '#4CAF50';
+                fieldCtx.fillRect(0, 0, fieldCanvas.width, fieldCanvas.height);
+                fieldCtx.strokeStyle = 'white';
+                fieldCtx.lineWidth = 2;
+
+                fieldCtx.strokeRect(0, 0, fieldCanvas.width, fieldCanvas.height);
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(fieldCanvas.width / 2, 0);
+                fieldCtx.lineTo(fieldCanvas.width / 2, fieldCanvas.height);
+                fieldCtx.stroke();
+                
+                if (type === 'women') {
+                    fieldCtx.beginPath();
+                    fieldCtx.arc(fieldCanvas.width / 2, fieldCanvas.height / 2, 10 * scaleY, 0, 2 * Math.PI);
+                    fieldCtx.stroke();
+                    drawWomenCenterMark(scaleX, scaleY);
+                } else {
+                    drawMenCenterMark(scaleX, scaleY);
+                }
+
+                drawGoalArea(dims, scaleX, scaleY, 'left');
+                drawGoalArea(dims, scaleX, scaleY, 'right');
+
+                drawRestrainingLines(dims, scaleX, scaleY);
+
+                if (type === 'men') {
+                    drawMenWingLines(dims, scaleX, scaleY);
+                    drawMenAlleyLines(dims, scaleX, scaleY);
+                } else { 
+                    drawWomenMarkings(dims, scaleX, scaleY, 'left');
+                    drawWomenMarkings(dims, scaleX, scaleY, 'right');
+                }
+            }
+            
+            function drawGoalArea(dims, scaleX, scaleY, side){
+                const goalLineX = (side === 'left') ? dims.goalLineDistance * scaleX : fieldCanvas.width - (dims.goalLineDistance * scaleX);
+                const centerY = fieldCanvas.height / 2;
+
+                const creaseRadiusPx = dims.creaseRadius * scaleX;
+                fieldCtx.beginPath();
+                fieldCtx.arc(goalLineX, centerY, creaseRadiusPx, 0, 2 * Math.PI);
+                fieldCtx.stroke();
+                
+                const goalWidthPx = dims.goalWidth * scaleY;
+                const goalTopY = centerY - (goalWidthPx / 2);
+                const goalBottomY = centerY + (goalWidthPx / 2);
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(goalLineX, goalTopY);
+                fieldCtx.lineTo(goalLineX, goalBottomY);
+                fieldCtx.lineWidth = 4;
+                fieldCtx.strokeStyle = '#FFD700';
+                fieldCtx.stroke();
+                fieldCtx.lineWidth = 2;
+                fieldCtx.strokeStyle = 'white';
+            }
+            
+            function drawMenCenterMark(scaleX, scaleY) {
+                const midX = fieldCanvas.width / 2;
+                const midY = fieldCanvas.height / 2;
+                const markSize = 1 * scaleX;
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(midX - markSize, midY - markSize);
+                fieldCtx.lineTo(midX + markSize, midY + markSize);
+                fieldCtx.moveTo(midX + markSize, midY - markSize);
+                fieldCtx.lineTo(midX - markSize, midY + markSize);
+                fieldCtx.stroke();
+            }
+
+            function drawWomenCenterMark(scaleX, scaleY) {
+                const midX = fieldCanvas.width / 2;
+                const midY = fieldCanvas.height / 2;
+                const markSize = 1 * scaleX;
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(midX, midY - markSize);
+                fieldCtx.lineTo(midX, midY + markSize);
+                fieldCtx.moveTo(midX - markSize, midY);
+                fieldCtx.lineTo(midX + markSize, midY);
+                fieldCtx.stroke();
+            }
+
+            function drawMenWingLines(dims, scaleX, scaleY) {
+                const midX = fieldCanvas.width / 2;
+                const midY = fieldCanvas.height / 2;
+                
+                const wingYOffset = 20 * scaleY;
+                const halfWingLength = (dims.wingLineLength / 2) * scaleX;
+
+                const topY = midY - wingYOffset;
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(midX - halfWingLength, topY);
+                fieldCtx.lineTo(midX + halfWingLength, topY);
+                fieldCtx.stroke();
+                
+                const bottomY = midY + wingYOffset;
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(midX - halfWingLength, bottomY);
+                fieldCtx.lineTo(midX + halfWingLength, bottomY);
+                fieldCtx.stroke();
+            }
+
+            function drawMenAlleyLines(dims, scaleX, scaleY) {
+                const midX = fieldCanvas.width / 2;
+                const midY = fieldCanvas.height / 2;
+                const wingYOffset = 20 * scaleY;
+                const topY = midY - wingYOffset;
+                const bottomY = midY + wingYOffset;
+
+                const restrainingLineLeftX = midX - (dims.restrainingLineDistance * scaleX);
+                const restrainingLineRightX = midX + (dims.restrainingLineDistance * scaleX);
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(0, topY);
+                fieldCtx.lineTo(restrainingLineLeftX, topY);
+                fieldCtx.moveTo(0, bottomY);
+                fieldCtx.lineTo(restrainingLineLeftX, bottomY);
+                
+                fieldCtx.moveTo(restrainingLineRightX, topY);
+                fieldCtx.lineTo(fieldCanvas.width, topY);
+                fieldCtx.moveTo(restrainingLineRightX, bottomY);
+                fieldCtx.lineTo(fieldCanvas.width, bottomY);
+                fieldCtx.stroke();
+            }
+
+            function drawRestrainingLines(dims, scaleX, scaleY) {
+                let lineLeftX, lineRightX;
+                const type = fieldTypeSelect.value;
+
+                if (type === 'men') {
+                    const midX = fieldCanvas.width / 2;
+                    lineLeftX = midX - (dims.restrainingLineDistance * scaleX);
+                    lineRightX = midX + (dims.restrainingLineDistance * scaleX);
+                } else { // women
+                    lineLeftX = dims.restrainingLineDistance * scaleX;
+                    lineRightX = fieldCanvas.width - (dims.restrainingLineDistance * scaleX);
+                }
+
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(lineLeftX, 0);
+                fieldCtx.lineTo(lineLeftX, fieldCanvas.height);
+                fieldCtx.moveTo(lineRightX, 0);
+                fieldCtx.lineTo(lineRightX, fieldCanvas.height);
+                fieldCtx.stroke();
+            }
+
+            function drawWomenMarkings(dims, scaleX, scaleY, side){
+                const goalLineX = (side === 'left') ? dims.goalLineDistance * scaleX : fieldCanvas.width - (dims.goalLineDistance * scaleX);
+                const centerY = fieldCanvas.height / 2;
+                const angle = Math.PI / 2;
+
+                fieldCtx.beginPath();
+                fieldCtx.arc(goalLineX, centerY, dims.arcRadius * scaleX, -angle, angle, side === 'right');
+                fieldCtx.stroke();
+
+                fieldCtx.beginPath();
+                const fanRadiusPx = dims.fanRadius * scaleX;
+                fieldCtx.arc(goalLineX, centerY, fanRadiusPx, -angle, angle, side === 'right');
+                fieldCtx.stroke();
+                
+                const fanTopY = centerY - fanRadiusPx;
+                const fanBottomY = centerY + fanRadiusPx;
+                fieldCtx.beginPath();
+                fieldCtx.moveTo(goalLineX, fanTopY);
+                fieldCtx.lineTo(goalLineX, fanBottomY);
+                fieldCtx.stroke();
+                
+                const arcRadiusPx = dims.arcRadius * scaleX;
+                const hashLength = 1 * scaleY;
+                const hashAngles = [0, Math.PI / 8, -Math.PI / 8, Math.PI / 4, -Math.PI / 4, 3 * Math.PI / 8, -3 * Math.PI / 8, Math.PI / 2, -Math.PI / 2];
+
+                fieldCtx.beginPath();
+                hashAngles.forEach(a => {
+                    const cosA = Math.cos(a);
+                    const sinA = Math.sin(a);
+                    const startX = goalLineX + arcRadiusPx * cosA * (side === 'left' ? 1 : -1);
+                    const startY = centerY - arcRadiusPx * sinA;
+                    const endX = goalLineX + (arcRadiusPx - hashLength) * cosA * (side === 'left' ? 1 : -1);
+                    const endY = centerY - (arcRadiusPx - hashLength) * sinA;
+                    fieldCtx.moveTo(startX, startY);
+                    fieldCtx.lineTo(endX, endY);
+                });
+                fieldCtx.stroke();
+                
+                const creaseRadiusPx = dims.creaseRadius * scaleX;
+                fieldCtx.beginPath();
+                if (side === 'left') {
+                    fieldCtx.moveTo(goalLineX + creaseRadiusPx, centerY);
+                    fieldCtx.lineTo(goalLineX + creaseRadiusPx + hashLength, centerY);
+                } else {
+                    fieldCtx.moveTo(goalLineX - creaseRadiusPx, centerY);
+                    fieldCtx.lineTo(goalLineX - creaseRadiusPx - hashLength, centerY);
+                }
+                fieldCtx.stroke();
+
+                const dotRadius = 0.3 * scaleY;
+                const originalFillStyle = fieldCtx.fillStyle;
+                fieldCtx.fillStyle = 'white';
+                
+                const arcRadiusPxForDots = dims.arcRadius * scaleX;
+                const dotY1 = centerY - arcRadiusPxForDots;
+                const dotY2 = centerY + arcRadiusPxForDots;
+                const dotX = (side === 'left') ? goalLineX - (5 * scaleX) : goalLineX + (5 * scaleX);
+
+                fieldCtx.beginPath();
+                fieldCtx.arc(dotX, dotY1, dotRadius, 0, 2 * Math.PI);
+                fieldCtx.fill();
+
+                fieldCtx.beginPath();
+                fieldCtx.arc(dotX, dotY2, dotRadius, 0, 2 * Math.PI);
+                fieldCtx.fill();
+
+                fieldCtx.fillStyle = originalFillStyle;
+            }
+
+            function getMousePos(canvas, evt) {
+                const rect = canvas.getBoundingClientRect();
+                return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+            }
+
+            function startAction(e) {
+                const pos = getMousePos(drawingCanvas, e);
+                startX = pos.x;
+                startY = pos.y;
+
+                if (currentTool === 'select') {
+                    selectedObject = getObjectAtPos(pos.x, pos.y);
+                    if (selectedObject) {
+                        isDraggingObject = true;
+                        dragOffsetX = pos.x - selectedObject.x;
+                        dragOffsetY = pos.y - selectedObject.y;
+                    }
+                } else if (['pencil', 'arrow'].includes(currentTool)) {
+                    isDrawing = true;
+                    drawingData.push({ type: currentTool, points: [{x: startX, y: startY}], style: lineStyle, color: currentColor, width: 2 });
+                }
+            }
+
+            function performAction(e) {
+                if (!isDrawing && !isDraggingObject) return;
+                const pos = getMousePos(drawingCanvas, e);
+                
+                if (isDraggingObject && selectedObject) {
+                    selectedObject.x = pos.x - dragOffsetX;
+                    selectedObject.y = pos.y - dragOffsetY;
+                    redrawAll();
+                } else if (isDrawing) {
+                    const currentPath = drawingData[drawingData.length - 1];
+                     if (currentTool === 'pencil') {
+                        currentPath.points.push({x: pos.x, y: pos.y});
+                        redrawAll();
+                    } else if (currentTool === 'arrow') {
+                        redrawAll();
+                        drawCtx.beginPath();
+                        drawCtx.strokeStyle = currentColor;
+                        drawCtx.moveTo(startX, startY);
+                        drawCtx.lineTo(pos.x, pos.y);
+                        applyLineStyle(drawCtx, lineStyle);
+                        drawArrowhead(drawCtx, startX, startY, pos.x, pos.y);
+                        drawCtx.stroke();
+                        drawCtx.setLineDash([]);
+                    }
+                }
+            }
+            
+            function stopAction(e) {
+                const pos = getMousePos(drawingCanvas, e);
+                if (isDrawing) {
+                    if (currentTool === 'arrow') {
+                        const currentPath = drawingData[drawingData.length-1];
+                        currentPath.points.push({x: pos.x, y: pos.y});
+                    }
+                    saveState();
+                }
+                 if(isDraggingObject){
+                    saveState();
+                }
+
+                isDrawing = false;
+                isDraggingObject = false;
+                selectedObject = null;
+                redrawAll();
+            }
+
+            function handleCanvasClick(e){
+                const pos = getMousePos(drawingCanvas, e);
+                if (currentTool === 'ball') {
+                    const clickedObject = getObjectAtPos(pos.x, pos.y);
+                    if (clickedObject && (clickedObject.type === 'offense' || clickedObject.type === 'defense')) {
+                        boardObjects.forEach(p => p.hasBall = false);
+                        clickedObject.hasBall = true;
+                        redrawAll();
+                        saveState();
+                    }
+                } else if (currentTool === 'text'){
+                    const text = prompt("Enter text:", "");
+                    if (text) {
+                        drawingData.push({type: 'text', text: text, x: pos.x, y: pos.y, color: currentColor, font: '16px Inter'});
+                        saveState();
+                        redrawAll();
+                    }
+                }
+            }
+            
+            function applyLineStyle(ctx, style) {
+                if (style === 'dashed') {
+                    ctx.setLineDash([10, 5]);
+                } else {
+                    ctx.setLineDash([]);
+                }
+            }
+            
+            function drawArrowhead(context, fromx, fromy, tox, toy){
+                var headlen = 10;
+                var angle = Math.atan2(toy-fromy,tox-fromx);
+                context.moveTo(tox, toy);
+                context.lineTo(tox-headlen*Math.cos(angle-Math.PI/6),toy-headlen*Math.sin(angle-Math.PI/6));
+                context.moveTo(tox, toy);
+                context.lineTo(tox-headlen*Math.cos(angle+Math.PI/6),toy-headlen*Math.sin(angle+Math.PI/6));
+            }
+
+            function redrawAll() {
+                drawCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+                drawingData.forEach(item => {
+                    drawCtx.strokeStyle = item.color;
+                    drawCtx.lineWidth = item.width;
+                    drawCtx.lineCap = 'round';
+                    drawCtx.lineJoin = 'round';
+
+                    applyLineStyle(drawCtx, item.style);
+
+                    if (item.type === 'erase') {
+                       drawCtx.globalCompositeOperation = 'destination-out';
+                       drawCtx.lineWidth = 15;
+                    } else {
+                       drawCtx.globalCompositeOperation = 'source-over';
+                    }
+
+                    drawCtx.beginPath();
+                    if((item.type === 'pencil' || item.type === 'erase') && item.points.length > 0){
+                        drawCtx.moveTo(item.points[0].x, item.points[0].y);
+                        for (let i = 1; i < item.points.length; i++) drawCtx.lineTo(item.points[i].x, item.points[i].y);
+                    } else if(item.type === 'arrow' && item.points.length > 1){
+                        drawCtx.moveTo(item.points[0].x, item.points[0].y);
+                        drawCtx.lineTo(item.points[1].x, item.points[1].y);
+                        drawArrowhead(drawCtx, item.points[0].x, item.points[0].y, item.points[1].x, item.points[1].y);
+                    } else if(item.type === 'text'){
+                        drawCtx.fillStyle = item.color;
+                        drawCtx.font = item.font;
+                        drawCtx.fillText(item.text, item.x, item.y);
+                    }
+                    drawCtx.stroke();
+                });
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.setLineDash([]);
+
+                boardObjects.forEach(obj => drawObject(obj));
+            }
+
+            function addObject(x, y, type) {
+                boardObjects.push({ id: Date.now(), x, y, type, radius: 12, hasBall: false });
+                redrawAll();
+            }
+
+            function drawObject(obj) {
+                if (obj.type === 'offense' || obj.type === 'defense') {
+                    drawCtx.beginPath();
+                    drawCtx.arc(obj.x, obj.y, obj.radius, 0, 2 * Math.PI);
+                    drawCtx.fillStyle = obj.type === 'offense' ? '#3b82f6' : '#ef4444';
+                    drawCtx.fill();
+                    
+                    drawCtx.strokeStyle = obj.hasBall ? '#f59e0b' : 'white';
+                    drawCtx.lineWidth = 2;
+                    drawCtx.stroke();
+                    
+                    drawCtx.fillStyle = 'white';
+                    drawCtx.textAlign = 'center';
+                    drawCtx.textBaseline = 'middle';
+                    drawCtx.font = 'bold 12px Inter';
+                    drawCtx.fillText(obj.type === 'offense' ? 'O' : 'X', obj.x, obj.y);
+                }
+            }
+            
+            function getObjectAtPos(x, y){
+                for(let i = boardObjects.length - 1; i >= 0; i--){
+                    const obj = boardObjects[i];
+                    const dist = Math.sqrt(Math.pow(obj.x - x, 2) + Math.pow(obj.y - y, 2));
+                    if(dist < obj.radius) return obj;
+                }
+                return null;
+            }
+
+            function saveState() {
+                history.push({ objects: JSON.stringify(boardObjects), drawings: JSON.stringify(drawingData) });
+            }
+
+            function undo() {
+                history.pop();
+                const lastState = history.length > 0 ? history[history.length - 1] : { objects: [], drawings: [] };
+                boardObjects = JSON.parse(lastState.objects || '[]');
+                drawingData = JSON.parse(lastState.drawings || '[]');
+                redrawAll();
+            }
+            
+            function clearCanvas() {
+                boardObjects = [];
+                drawingData = [];
+                history = [];
+                saveState();
+                redrawAll();
+            }
+
+            function renderPlayList() {
+                playListDiv.innerHTML = savedPlays.length === 0 ? `<p class="text-gray-500 text-sm p-4 text-center">No plays saved yet.</p>` : '';
+                savedPlays.forEach((play, index) => {
+                    const playEl = document.createElement('div');
+                    playEl.className = 'flex justify-between items-center p-2 hover:bg-gray-200 rounded-lg cursor-pointer';
+                    playEl.innerHTML = `<span class="font-medium">${play.name}</span><div><button class="load-btn text-blue-500 hover:text-blue-700 p-1" data-index="${index}">Load</button><button class="delete-btn text-red-500 hover:text-red-700 p-1" data-index="${index}">X</button></div>`;
+                    playListDiv.appendChild(playEl);
+                });
+            }
+
+            function savePlay() {
+                const name = playNameInput.value.trim();
+                if (!name) { alert('Please enter a name for the play.'); return; }
+                savedPlays.push({ 
+                    name: name, 
+                    fieldType: fieldTypeSelect.value, 
+                    state: { 
+                        objects: JSON.parse(JSON.stringify(boardObjects)), 
+                        drawings: JSON.parse(JSON.stringify(drawingData)) 
+                    } 
+                });
+                localStorage.setItem('lacrossePlaysV2', JSON.stringify(savedPlays));
+                playNameInput.value = '';
+                renderPlayList();
+            }
+            
+            function loadPlay(index) {
+                const play = savedPlays[index];
+                if (!play) return;
+                fieldTypeSelect.value = play.fieldType;
+                boardObjects = play.state.objects;
+                drawingData = play.state.drawings;
+                history = [];
+                saveState(); 
+                resizeCanvas();
+            }
+
+            function deletePlay(index) {
+                if(window.confirm("Are you sure you want to delete this play?")) {
+                   savedPlays.splice(index, 1);
+                   localStorage.setItem('lacrossePlaysV2', JSON.stringify(savedPlays));
+                   renderPlayList();
+                }
+            }
+            
+            // Event Listeners
+            fieldTypeSelect.addEventListener('change', () => { clearCanvas(); resizeCanvas(); });
+            
+            toolBtns.forEach(btn => btn.addEventListener('click', () => {
+                toolBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTool = btn.id.replace('tool-', '');
+                drawingCanvas.style.cursor = currentTool === 'select' ? 'default' : 'crosshair';
+            }));
+            
+            styleBtns.forEach(btn => btn.addEventListener('click', () => {
+                styleBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                lineStyle = btn.id.replace('style-', '');
+            }));
+
+            colorBtns.forEach(btn => btn.addEventListener('click', () => {
+                colorBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColor = btn.dataset.color;
+            }));
+
+            draggables.forEach(item => item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', e.target.id);
+            }));
+
+            drawingCanvas.addEventListener('dragover', (e) => e.preventDefault());
+            drawingCanvas.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData('text/plain');
+                const type = id.replace('drag-', '');
+                const pos = getMousePos(drawingCanvas, e);
+                addObject(pos.x, pos.y, type);
+                saveState();
+            });
+
+            drawingCanvas.addEventListener('mousedown', startAction);
+            drawingCanvas.addEventListener('mousemove', performAction);
+            drawingCanvas.addEventListener('mouseup', stopAction);
+            drawingCanvas.addEventListener('mouseleave', stopAction);
+            drawingCanvas.addEventListener('click', handleCanvasClick);
+
+            clearBtn.addEventListener('click', clearCanvas);
+            undoBtn.addEventListener('click', undo);
+            savePlayBtn.addEventListener('click', savePlay);
+            playListDiv.addEventListener('click', (e) => {
+                const target = e.target;
+                if(target.classList.contains('load-btn')) loadPlay(target.dataset.index);
+                else if(target.classList.contains('delete-btn')) deletePlay(target.dataset.index);
+            });
+
+            // Initial setup
+            resizeCanvas();
+            saveState();
+            renderPlayList();
+        });
+    </script>
+</body>
+</html>
